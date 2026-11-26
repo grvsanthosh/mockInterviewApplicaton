@@ -91,25 +91,40 @@ function updateCodingTimerUI() {
     globalDisplay.innerText = formatDuration(codingGlobalElapsedMs);
   }
   if (globalToggleBtn) {
-    globalToggleBtn.innerText = codingGlobalRunning ? '⏸ Pause' : '▶ Resume';
+    globalToggleBtn.innerText = codingGlobalRunning
+      ? '⏸ Pause'
+      : (codingGlobalElapsedMs > 0 ? '▶ Resume' : '▶ Start');
   }
 
   const key = getCodingTimerKey();
   const qTimer = getQuestionTimer(key);
   const qDisplay = document.getElementById('coding-question-timer-display');
-  const qStartBtn = document.getElementById('btn-q-timer-start');
-  const qStopBtn = document.getElementById('btn-q-timer-stop');
+  const qToggleBtn = document.getElementById('btn-q-timer-toggle');
 
   if (qDisplay) {
     qDisplay.innerText = formatDuration(qTimer.elapsedMs);
   }
-  if (qStartBtn) {
-    qStartBtn.disabled = qTimer.running;
-  }
-  if (qStopBtn) {
-    qStopBtn.disabled = !qTimer.running;
+  if (qToggleBtn) {
+    if (qTimer.running) {
+      qToggleBtn.innerText = '⏸ Pause';
+      qToggleBtn.classList.remove('btn-primary');
+    } else {
+      qToggleBtn.innerText = qTimer.elapsedMs > 0 ? '▶ Resume' : '▶ Start';
+      qToggleBtn.classList.add('btn-primary');
+    }
   }
 }
+
+function toggleQuestionStopwatch() {
+  const key = getCodingTimerKey();
+  const qTimer = getQuestionTimer(key);
+  if (qTimer.running) {
+    stopQuestionStopwatch();
+  } else {
+    startQuestionStopwatch();
+  }
+}
+
 
 function toggleGlobalCodingTimer() {
   const now = Date.now();
@@ -198,276 +213,110 @@ function escapeHtml(str) {
 // ==========================================
 // SIDEBAR & UNIFIED SAVED QUESTIONS LAYOUT
 // ==========================================
+let avatarSvgCounter = 0;
+
+function getHumanAvatarSvg(includeMouthId = false) {
+  avatarSvgCounter++;
+  const uid = avatarSvgCounter;
+  const mouthAttr = includeMouthId ? 'id="avatar-mouth" class="avatar-mouth"' : 'class="avatar-mouth"';
+
+  return `
+    <svg class="human-avatar-svg" viewBox="0 0 120 120" xmlns="http://w3.org" aria-label="Animated Human Interviewer">
+      <defs>
+        <linearGradient id="skinGrad-${uid}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#f6c7a6" />
+          <stop offset="100%" stop-color="#e2a37c" />
+        </linearGradient>
+        <linearGradient id="suitGrad-${uid}" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#1e293b" />
+          <stop offset="100%" stop-color="#0f172a" />
+        </linearGradient>
+        <linearGradient id="hairGrad-${uid}" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#3f3a36" />
+          <stop offset="50%" stop-color="#262320" />
+          <stop offset="100%" stop-color="#141210" />
+        </linearGradient>
+        <linearGradient id="hairHighlight-${uid}" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#57534e" stop-opacity="0.55" />
+          <stop offset="100%" stop-color="#292524" stop-opacity="0" />
+        </linearGradient>
+      </defs>
+
+      <!-- Shoulders & Blazer -->
+      <path d="M16 120 C20 96, 38 90, 60 90 C82 90, 100 96, 104 120 Z" fill="url(#suitGrad-${uid})" />
+      <polygon points="48,91 60,112 72,91" fill="#f8fafc" />
+      <polygon points="57,96 63,96 61,114 59,114" fill="#2563eb" />
+
+      <!-- Neck -->
+      <rect x="50" y="76" width="20" height="20" rx="8" fill="#d9966c" />
+
+      <g class="avatar-head-group">
+        <!-- Back Hair & Tapered Sides -->
+        <path d="M31 56 C29 34, 42 20, 62 20 C81 20, 91 34, 89 56 C88 64, 86 70, 84 73 L36 73 C34 70, 32 64, 31 56 Z" fill="url(#hairGrad-${uid})" />
+
+        <!-- Ears -->
+        <ellipse cx="33" cy="59" rx="4.5" ry="7.5" fill="#e5a67e" />
+        <ellipse cx="87" cy="59" rx="4.5" ry="7.5" fill="#e5a67e" />
+
+        <!-- Face Contour -->
+        <path d="M35 46 C35 28, 85 28, 85 46 L84 63 C84 78, 72 87, 60 87 C48 87, 36 78, 36 63 Z" fill="url(#skinGrad-${uid})" />
+
+        <!-- Natural Sideburns -->
+        <path d="M35 45 L38 45 L37.5 57 L35 55 Z" fill="url(#hairGrad-${uid})" />
+        <path d="M85 45 L82 45 L82.5 57 L85 55 Z" fill="url(#hairGrad-${uid})" />
+
+        <!-- Soft Cheek Shading -->
+        <ellipse cx="44" cy="65" rx="6" ry="3.5" fill="#e07a5f" opacity="0.22" />
+        <ellipse cx="76" cy="65" rx="6" ry="3.5" fill="#e07a5f" opacity="0.22" />
+
+        <!-- Layered Side-Parted Crown & Swept Quiff -->
+        <path d="M33 49 C32 33, 41 21, 56 19 C67 17, 79 20, 85 28 C89 34, 89 43, 86 49 C84 40, 79 35, 72 34 C65 38, 53 41, 43 39 C38 39, 35 43, 33 49 Z" fill="url(#hairGrad-${uid})" />
+        <!-- Textured Hair Sweep & Parting Highlight -->
+        <path d="M44 26 C53 22, 68 22, 77 28 C68 27, 55 29, 45 34 Z" fill="url(#hairHighlight-${uid})" />
+        <path d="M41 37 C50 38, 62 36, 71 32" stroke="#141210" stroke-width="1.3" stroke-linecap="round" fill="none" opacity="0.6" />
+
+        <!-- Eyebrows -->
+        <g class="avatar-brows">
+          <path d="M42 48 Q48 45 54 48" stroke="#292524" stroke-width="2.4" stroke-linecap="round" fill="none" />
+          <path d="M66 48 Q72 45 78 48" stroke="#292524" stroke-width="2.4" stroke-linecap="round" fill="none" />
+        </g>
+
+        <!-- Left Eye -->
+        <g>
+          <ellipse cx="48" cy="55" rx="5.5" ry="3.6" fill="#ffffff" />
+          <circle cx="48" cy="55" r="2.4" fill="#1e293b" />
+          <circle cx="48.8" cy="54.2" r="0.8" fill="#ffffff" />
+          <rect class="avatar-eyelid" x="42" y="51" width="12" height="8" rx="4" fill="#e5a67e" />
+        </g>
+
+        <!-- Right Eye -->
+        <g>
+          <ellipse cx="72" cy="55" rx="5.5" ry="3.6" fill="#ffffff" />
+          <circle cx="72" cy="55" r="2.4" fill="#1e293b" />
+          <circle cx="72.8" cy="54.2" r="0.8" fill="#ffffff" />
+          <rect class="avatar-eyelid" x="66" y="51" width="12" height="8" rx="4" fill="#e5a67e" />
+        </g>
+
+        <!-- Nose -->
+        <path d="M60 55 L58 65 Q60 67 63 65" stroke="#c8845c" stroke-width="1.8" stroke-linecap="round" fill="none" />
+
+        <!-- Mouth -->
+        <g ${mouthAttr}>
+          <g class="mouth-opening">
+            <ellipse cx="60" cy="76" rx="8.5" ry="5" fill="#7f1d1d" />
+            <path d="M53 73.5 Q60 75 67 73.5 L66 75.5 Q60 76.5 54 75.5 Z" fill="#ffffff" />
+            <ellipse cx="60" cy="79" rx="5" ry="2.2" fill="#f87171" />
+          </g>
+          <path d="M50.5 75 Q56 72.8 60 74 Q64 72.8 69.5 75 Q60 76.2 50.5 75 Z" fill="#c96a5b" />
+          <path class="lower-lip" d="M51.5 75.5 Q60 79.5 68.5 75.5 Q60 77.2 51.5 75.5 Z" fill="#d97b6c" />
+        </g>
+      </g>
+    </svg>
+  `;
+}
+
+
 function injectSidebarStylesAndContainers() {
-  if (!document.getElementById('dynamic-sidebar-styles')) {
-    const style = document.createElement('style');
-    style.id = 'dynamic-sidebar-styles';
-    style.textContent = `
-      .split-view-layout {
-        display: flex;
-        gap: 20px;
-        align-items: flex-start;
-      }
-      .question-sidebar {
-        width: 270px;
-        flex-shrink: 0;
-        background: rgba(15, 23, 42, 0.75);
-        border: 1px solid rgba(148, 163, 184, 0.2);
-        border-radius: 12px;
-        padding: 14px;
-        max-height: calc(100vh - 150px);
-        overflow-y: auto;
-        position: sticky;
-        top: 16px;
-      }
-      .question-sidebar-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding-bottom: 10px;
-        margin-bottom: 10px;
-        border-bottom: 1px solid rgba(148, 163, 184, 0.15);
-        font-size: 14px;
-        font-weight: 700;
-        color: #f8fafc;
-      }
-      .question-sidebar-list {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-      }
-      .sidebar-q-item {
-        text-align: left;
-        width: 100%;
-        background: rgba(30, 41, 59, 0.65);
-        border: 1px solid rgba(148, 163, 184, 0.15);
-        border-radius: 8px;
-        padding: 10px 12px;
-        color: #e2e8f0;
-        cursor: pointer;
-        transition: all 0.15s ease;
-        display: flex;
-        flex-direction: column;
-        gap: 5px;
-      }
-      .sidebar-q-item:hover {
-        background: rgba(51, 65, 85, 0.85);
-        border-color: rgba(96, 165, 250, 0.5);
-      }
-      .sidebar-q-item.active {
-        background: rgba(37, 99, 235, 0.22);
-        border-color: #3b82f6;
-        box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.4);
-      }
-      .sidebar-q-top {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 6px;
-        font-size: 11px;
-      }
-      .sidebar-q-num {
-        font-weight: 700;
-        color: #93c5fd;
-      }
-      .sidebar-q-title {
-        font-size: 13px;
-        line-height: 1.35;
-        color: #f1f5f9;
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-      }
-      .sidebar-pill {
-        font-size: 10px;
-        font-weight: 600;
-        padding: 2px 6px;
-        border-radius: 999px;
-        background: rgba(148, 163, 184, 0.18);
-        color: #cbd5e1;
-      }
-      .sidebar-pill.pass {
-        background: rgba(16, 185, 129, 0.2);
-        color: #34d399;
-      }
-      .sidebar-pill.fail {
-        background: rgba(239, 68, 68, 0.2);
-        color: #f87171;
-      }
-      .split-main-content {
-        flex: 1;
-        min-width: 0;
-      }
-
-      /* Unified Saved Questions Panel with Toggle Tabs */
-      .merged-saved-wrapper {
-        width: 100%;
-        grid-column: 1 / -1;
-        margin-top: 16px;
-        background: rgba(15, 23, 42, 0.75);
-        border: 1px solid rgba(148, 163, 184, 0.2);
-        border-radius: 12px;
-        padding: 18px;
-      }
-      .merged-saved-header {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: space-between;
-        align-items: center;
-        gap: 12px;
-        padding-bottom: 12px;
-        margin-bottom: 14px;
-        border-bottom: 1px solid rgba(148, 163, 184, 0.15);
-      }
-      .merged-saved-title {
-        font-size: 16px;
-        font-weight: 700;
-        color: #f8fafc;
-        margin: 0;
-      }
-      .saved-toggle-tabs {
-        display: inline-flex;
-        background: rgba(30, 41, 59, 0.9);
-        border: 1px solid rgba(148, 163, 184, 0.2);
-        border-radius: 8px;
-        padding: 4px;
-        gap: 4px;
-      }
-      .saved-toggle-btn {
-        background: transparent;
-        border: none;
-        color: #94a3b8;
-        font-size: 13px;
-        font-weight: 600;
-        padding: 7px 14px;
-        border-radius: 6px;
-        cursor: pointer;
-        transition: all 0.15s ease;
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-      }
-      .saved-toggle-btn:hover {
-        color: #f8fafc;
-        background: rgba(51, 65, 85, 0.5);
-      }
-      .saved-toggle-btn.active {
-        background: #2563eb;
-        color: #ffffff;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-      }
-      .saved-toggle-count {
-        font-size: 11px;
-        padding: 1px 7px;
-        border-radius: 999px;
-        background: rgba(15, 23, 42, 0.35);
-        color: inherit;
-      }
-      .saved-scroll-area {
-        max-height: 380px;
-        overflow-y: auto;
-        padding-right: 6px;
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-      }
-      .saved-scroll-area::-webkit-scrollbar,
-      .question-sidebar::-webkit-scrollbar {
-        width: 7px;
-      }
-      .saved-scroll-area::-webkit-scrollbar-track,
-      .question-sidebar::-webkit-scrollbar-track {
-        background: rgba(15, 23, 42, 0.4);
-        border-radius: 6px;
-      }
-      .saved-scroll-area::-webkit-scrollbar-thumb,
-      .question-sidebar::-webkit-scrollbar-thumb {
-        background: rgba(100, 116, 139, 0.55);
-        border-radius: 6px;
-      }
-      .saved-scroll-area::-webkit-scrollbar-thumb:hover,
-      .question-sidebar::-webkit-scrollbar-thumb:hover {
-        background: rgba(148, 163, 184, 0.8);
-      }
-      .saved-scroll-area .list-item {
-        width: 100%;
-        box-sizing: border-box;
-      }
-
-      @media (max-width: 860px) {
-        .split-view-layout {
-          flex-direction: column;
-        }
-        .question-sidebar {
-          width: 100%;
-          position: static;
-          max-height: 240px;
-        }
-              .coding-global-bar {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: space-between;
-        align-items: center;
-        gap: 12px;
-        background: rgba(15, 23, 42, 0.85);
-        border: 1px solid rgba(59, 130, 246, 0.35);
-        border-radius: 12px;
-        padding: 12px 18px;
-        margin-bottom: 16px;
-      }
-      .coding-question-timer-bar {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: space-between;
-        align-items: center;
-        gap: 10px;
-        background: rgba(15, 23, 42, 0.7);
-        border: 1px solid rgba(148, 163, 184, 0.2);
-        border-radius: 10px;
-        padding: 10px 14px;
-        margin-bottom: 14px;
-      }
-      .timer-label-group {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-      }
-      .timer-title {
-        font-size: 13px;
-        font-weight: 600;
-        color: #cbd5e1;
-      }
-      .timer-readout {
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        font-size: 18px;
-        font-weight: 700;
-        color: #38bdf8;
-        background: rgba(2, 6, 23, 0.65);
-        padding: 4px 10px;
-        border-radius: 6px;
-        border: 1px solid rgba(56, 189, 248, 0.25);
-        letter-spacing: 0.04em;
-      }
-      .timer-readout.question-readout {
-        font-size: 16px;
-        color: #34d399;
-        border-color: rgba(52, 211, 153, 0.25);
-      }
-      .timer-btn-group {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-      }
-      .timer-btn {
-        padding: 5px 10px;
-        font-size: 12px;
-        border-radius: 6px;
-      }
-      }`;
-    document.head.appendChild(style);
-  }
-
   // Wrap Theory Test Container with Sidebar
   const theoryContainer = document.getElementById('theory-test-container');
   if (theoryContainer && !document.getElementById('theory-sidebar')) {
@@ -495,29 +344,43 @@ function injectSidebarStylesAndContainers() {
     theoryContainer.appendChild(layout);
   }
 
-  // Wrap Coding View Container with Start Screen + Sidebar
+    // Wrap Coding View Container with Start Screen + Sidebar
   const codingCounter = document.getElementById('coding-counter');
   const codingView = codingCounter ? codingCounter.closest('.view') : null;
   if (codingView && !document.getElementById('coding-test-container')) {
     const existingChildren = Array.from(codingView.childNodes);
 
+    // Mirror classes and inline styles from #theory-start-screen
+    const theoryStart = document.getElementById('theory-start-screen');
+    const theoryP = theoryStart ? theoryStart.querySelector('p') : null;
+    const theoryCount = document.getElementById('theory-start-count');
+    const theoryBtn = document.getElementById('btn-start-verbal-test');
+
     const startScreen = document.createElement('div');
     startScreen.id = 'coding-start-screen';
-    startScreen.className = 'card';
-    startScreen.style.cssText = 'text-align:center; padding:36px 24px;';
+    startScreen.className = theoryStart ? theoryStart.className : 'card';
+    startScreen.style.cssText = theoryStart && theoryStart.style.cssText
+      ? theoryStart.style.cssText
+      : 'text-align:center; padding:40px 24px; max-width:680px; margin:20px auto;';
+
     startScreen.innerHTML = `
-      <h2 style="margin-bottom:10px;">Live Coding Assessment</h2>
-      <p style="color:var(--muted); max-width:560px; margin:0 auto 16px;">
+      <div class="human-avatar-circle start-screen-avatar">
+        ${getHumanAvatarSvg(false)}
+      </div>
+      <h2>Live Coding Assessment</h2>
+      <p class="${theoryP ? theoryP.className : ''}" style="${theoryP ? theoryP.style.cssText : 'color:var(--muted); max-width:560px; margin:0 auto 16px;'}">
         Solve JavaScript coding challenges in the live editor and validate your solution against automated test cases.
       </p>
-      <div id="coding-start-count" style="font-weight:600; margin-bottom:20px; color:#93c5fd;">
+      <div id="coding-start-count" class="${theoryCount ? theoryCount.className : ''}" style="${theoryCount ? theoryCount.style.cssText : 'font-weight:600; margin-bottom:20px; color:#93c5fd;'}">
         Loading problems...
       </div>
-      <button type="button" id="btn-start-coding-test" class="btn btn-primary" onclick="startCodingTest()">
+      <button type="button" id="btn-start-coding-test" class="${theoryBtn ? theoryBtn.className : 'btn btn-primary'}" style="${theoryBtn ? theoryBtn.style.cssText : ''}" onclick="startCodingTest()">
         ▶ Start Coding Test
       </button>
     `;
-        const codingTestContainer = document.createElement('div');
+
+
+    const codingTestContainer = document.createElement('div');
     codingTestContainer.id = 'coding-test-container';
     codingTestContainer.style.display = 'none';
 
@@ -561,8 +424,7 @@ function injectSidebarStylesAndContainers() {
         <span id="coding-question-timer-display" class="timer-readout question-readout">00:00:00</span>
       </div>
       <div class="timer-btn-group">
-        <button type="button" id="btn-q-timer-start" class="btn btn-primary timer-btn" onclick="startQuestionStopwatch()">▶ Start</button>
-        <button type="button" id="btn-q-timer-stop" class="btn btn-danger timer-btn" onclick="stopQuestionStopwatch()" disabled>⏹ Stop</button>
+        <button type="button" id="btn-q-timer-toggle" class="btn btn-primary timer-btn" onclick="toggleQuestionStopwatch()">▶ Start</button>
         <button type="button" id="btn-q-timer-reset" class="btn timer-btn" onclick="resetQuestionStopwatch()">↻ Reset</button>
       </div>
     `;
@@ -577,11 +439,39 @@ function injectSidebarStylesAndContainers() {
 
     codingView.appendChild(startScreen);
     codingView.appendChild(codingTestContainer);
-
   }
 
   setupMergedSavedQuestionsUI();
 }
+
+function setupHumanInterviewerAvatar() {
+  // 1. Active Verbal Interviewer Avatar (with lip-sync mouth ID)
+  const avatarContainer = document.getElementById('interviewer-avatar');
+  if (avatarContainer) {
+    avatarContainer.classList.add('human-avatar-circle');
+    avatarContainer.innerHTML = getHumanAvatarSvg(true);
+  }
+
+  // 2. Verbal Assessment Start Screen Avatar (replace any existing emoji/SVG)
+  const theoryStartScreen = document.getElementById('theory-start-screen');
+  if (theoryStartScreen) {
+    const heading = theoryStartScreen.querySelector('h2');
+    // Remove any existing emoji/icon elements placed before the heading
+    Array.from(theoryStartScreen.children).forEach(child => {
+      if (child === heading) return;
+      if (heading && (child.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING)) {
+        child.remove();
+      }
+    });
+
+    const startAvatar = document.createElement('div');
+    startAvatar.className = 'human-avatar-circle start-screen-avatar';
+    startAvatar.innerHTML = getHumanAvatarSvg(false);
+    theoryStartScreen.insertBefore(startAvatar, heading || theoryStartScreen.firstChild);
+  }
+}
+
+
 
 function setupMergedSavedQuestionsUI() {
   if (document.getElementById('merged-saved-panel')) return;
@@ -750,7 +640,7 @@ function selectCodingFromSidebar(idx) {
 // Initialize App
 window.addEventListener('DOMContentLoaded', async () => {
   injectSidebarStylesAndContainers();
-
+  setupHumanInterviewerAvatar();
   const storageInfo = await window.api.getStorageInfo();
   document.getElementById('storage-path-display').innerText = storageInfo.filePath;
 
@@ -765,29 +655,25 @@ function switchTab(viewId, btn) {
   if (isRecording) stopListening();
   stopConfetti();
 
-  const codingCounter = document.getElementById('coding-counter');
-  const codingView = codingCounter ? codingCounter.closest('.view') : null;
-  const codingViewId = codingView ? codingView.id : null;
-
-  if (codingViewId && viewId !== codingViewId) {
-    if (codingGlobalRunning) {
-      const now = Date.now();
-      if (codingGlobalLastTick) {
-        codingGlobalElapsedMs += now - codingGlobalLastTick;
-      }
-      codingGlobalRunning = false;
-      codingGlobalLastTick = null;
-      pauseAllQuestionStopwatches();
-      updateCodingTimerUI();
+  // Pause all coding timers when switching tabs
+  if (codingGlobalRunning) {
+    const now = Date.now();
+    if (codingGlobalLastTick) {
+      codingGlobalElapsedMs += now - codingGlobalLastTick;
     }
-  } else if (codingViewId && viewId === codingViewId && codingTestStarted) {
-    if (!codingGlobalRunning) {
-      codingGlobalRunning = true;
-      codingGlobalLastTick = Date.now();
-      ensureCodingTimerLoop();
-      updateCodingTimerUI();
-    }
+    codingGlobalRunning = false;
+    codingGlobalLastTick = null;
   }
+  pauseAllQuestionStopwatches();
+  updateCodingTimerUI();
+
+  // Reset both assessments back to their start pages
+  verbalTestStarted = false;
+  verbalQuestionScored = false;
+  codingTestStarted = false;
+
+  renderTheoryView();
+  renderCodingView();
 
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
