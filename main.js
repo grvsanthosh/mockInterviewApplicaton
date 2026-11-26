@@ -261,10 +261,21 @@ function createWindow() {
   const win = new BrowserWindow({
     width: 1280,
     height: 860,
+    fullscreen: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false
+    }
+  });
+
+  // Allow pressing F11 or Escape to toggle/exit full screen if needed
+  win.webContents.on('before-input-event', (event, input) => {
+    if (input.key === 'F11' && input.type === 'keyDown') {
+      win.setFullScreen(!win.isFullScreen());
+      event.preventDefault();
+    } else if (input.key === 'Escape' && input.type === 'keyDown' && win.isFullScreen()) {
+      win.setFullScreen(false);
     }
   });
 
@@ -286,6 +297,7 @@ function createWindow() {
 
   win.loadFile('index.html');
 }
+
 
 app.whenReady().then(() => {
   ensureDataFile();
