@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mock Interview Studio</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --success: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
+    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 20px; }
+    h1 { margin: 0; font-size: 22px; }
+    .tabs { display: flex; gap: 10px; }
+    .tab-btn { background: var(--card); color: var(--muted); border: 1px solid var(--border); padding: 10px 18px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .view { display: none; max-width: 1100px; margin: 0 auto; }
+    .view.active { display: block; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+    .btn { background: var(--primary); color: #fff; border: none; padding: 10px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 14px; transition: 0.2s; }
+    .btn:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-secondary { background: #334155; color: #f8fafc; }
+    .btn-secondary:hover:not(:disabled) { background: #475569; }
+    .btn-success { background: var(--success); }
+    .btn-danger { background: var(--danger); }
+    .btn-warning { background: var(--warning); color: #0f172a; }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #334155; }
+    .badge-pass { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid #10b981; }
+    .badge-fail { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid #ef4444; }
+    textarea, input[type="text"] { width: 100%; background: #0f172a; color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-size: 14px; margin-top: 6px; margin-bottom: 12px; }
+    .recording-pulse { color: #ef4444; font-weight: bold; animation: pulse 1.2s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+    /* Animated Human Face Styles */
+    .avatar-container { display: flex; align-items: center; gap: 20px; background: #0f172a; padding: 16px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 16px; }
+    .avatar-box { width: 96px; height: 96px; border-radius: 50%; background: linear-gradient(135deg, #1e3a8a, #0f172a); border: 3px solid var(--primary); display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-shadow: 0 0 15px rgba(59, 130, 246, 0.3); }
+    .avatar-box.speaking { border-color: #10b981; box-shadow: 0 0 20px rgba(16, 185, 129, 0.5); }
+    .mouth-talking { animation: talkMouth 0.28s infinite alternate ease-in-out; transform-origin: 50px 67px; }
+    @keyframes talkMouth {
+      0% { transform: scaleY(0.35); }
+      100% { transform: scaleY(1.35); }
+    }
+    .blink-eye { animation: blink 4s infinite; transform-origin: center; }
+    @keyframes blink {
+      0%, 96%, 100% { transform: scaleY(1); }
+      98% { transform: scaleY(0.1); }
+    }
+    .audio-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+    /* Celebration Overlay */
+    #confetti-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 999; display: none; }
+    .celebration-card { text-align: center; padding: 40px 20px; background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%); border: 2px solid var(--success); border-radius: 16px; }
+    .total-score-circle { width: 130px; height: 130px; border-radius: 50%; border: 6px solid var(--success); display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 20px auto; font-size: 32px; font-weight: 800; color: #34d399; background: rgba(16, 185, 129, 0.1); }
+
+    /* Grid & Modals */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .list-item { display: flex; justify-content: space-between; align-items: center; padding: 12px; background: #0f172a; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; }
+    .tc-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: center; }
+    .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); align-items: center; justify-content: center; z-index: 1000; }
+    .modal-backdrop.open { display: flex; }
+    .modal-box { background: var(--card); border: 1px solid var(--border); padding: 24px; border-radius: 12px; max-width: 450px; width: 100%; }
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+
+  <header>
+    <h1>Mock Interview Studio</h1>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('view-theory', this)">1. Verbal Theory & Scenario</button>
+      <button class="tab-btn" onclick="switchTab('view-coding', this)">2. Live Coding</button>
+      <button class="tab-btn" onclick="switchTab('view-builder', this)">3. Question Builder</button>
+    </div>
+  </header>
+
+  <!-- 1. VERBAL THEORY & SCENARIO VIEW -->
+  <div id="view-theory" class="view active">
+    <!-- Start Screen -->
+    <div id="theory-start-screen" class="card" style="text-align:center; padding: 50px 20px;">
+      <div class="avatar-box" style="margin: 0 auto 16px auto; width: 110px; height: 110px;">
+        <svg viewBox="0 0 100 100" width="84" height="84">
+          <circle cx="50" cy="50" r="42" fill="#fcd34d" />
+          <path d="M12 45 C12 15, 88 15, 88 45 C82 28, 18 28, 12 45 Z" fill="#1e293b" />
+          <circle cx="35" cy="44" r="4.5" fill="#0f172a" />
+          <circle cx="65" cy="44" r="4.5" fill="#0f172a" />
+          <path d="M46 50 L50 58 L54 50" stroke="#d97706" stroke-width="2.5" fill="none" stroke-linecap="round" />
+          <path d="M36 66 Q50 76 64 66" stroke="#991b1b" stroke-width="3.5" fill="none" stroke-linecap="round" />
+        </svg>
+      </div>
+      <h2>Verbal Theory & Scenario Assessment</h2>
+      <p style="color:var(--muted); max-width: 520px; margin: 10px auto 24px auto;">
+        An AI interviewer will read each question aloud. Speak or type your response, review your keyword feedback, and complete all questions to see your final score.
+      </p>
+      <p id="theory-start-count" style="font-weight: 600; margin-bottom: 20px; color: #60a5fa;">Loading questions...</p>
+      <button id="btn-start-verbal-test" class="btn btn-success" style="font-size: 16px; padding: 14px 32px;" onclick="startVerbalTest()">▶ Start Verbal Test</button>
+    </div>
+
+    <!-- Active Test Container -->
+    <div id="theory-test-container" style="display:none;">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+          <span id="theory-counter" class="badge">Question 1 of 1</span>
+          <div style="display:flex; gap:8px;">
+            <button id="btn-prev-theory" class="btn btn-secondary" onclick="prevTheory()" disabled>← Previous</button>
+            <button id="btn-next-theory" class="btn btn-secondary" onclick="nextTheory()" disabled>Next →</button>
+          </div>
+        </div>
+
+        <!-- Animated Human Face & Audio Controls -->
+        <div class="avatar-container">
+          <div id="interviewer-avatar" class="avatar-box">
+            <svg viewBox="0 0 100 100" width="76" height="76">
+              <circle cx="50" cy="50" r="42" fill="#fcd34d" />
+              <path d="M12 45 C12 15, 88 15, 88 45 C82 28, 18 28, 12 45 Z" fill="#1e293b" />
+              <g class="blink-eye">
+                <circle cx="35" cy="44" r="4.5" fill="#0f172a" />
+                <circle cx="65" cy="44" r="4.5" fill="#0f172a" />
+              </g>
+              <path d="M46 50 L50 58 L54 50" stroke="#d97706" stroke-width="2.5" fill="none" stroke-linecap="round" />
+              <ellipse id="avatar-mouth" cx="50" cy="67" rx="10" ry="3.5" fill="#991b1b" />
+            </svg>
+          </div>
+          <div style="flex:1;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span id="theory-category" class="badge" style="background:#1d4ed8;">Category</span>
+              <span id="audio-status-text" style="font-size:12px; color:var(--muted);">Ready to speak</span>
+            </div>
+            <h2 id="theory-question" style="margin: 10px 0; font-size: 19px; line-height: 1.4;">Loading question...</h2>
+            <div class="audio-controls">
+              <button class="btn btn-secondary" style="padding:6px 12px; font-size:13px;" onclick="speakQuestion()">🔊 Play / Replay</button>
+              <button class="btn btn-secondary" style="padding:6px 12px; font-size:13px;" onclick="pauseQuestionAudio()">⏸ Pause</button>
+              <button class="btn btn-secondary" style="padding:6px 12px; font-size:13px;" onclick="resumeQuestionAudio()">▶ Resume</button>
+              <button class="btn btn-danger" style="padding:6px 12px; font-size:13px;" onclick="stopQuestionAudio()">⏹ Stop</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Verbal Response Input -->
+        <label style="font-weight:600;">Your Verbal Response (Live Speech-to-Text or Typed)</label>
+        <textarea id="spoken-transcript" rows="4" placeholder="Click 'Start Speaking' to record your answer or type your response here..."></textarea>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <button id="btn-start-mic" class="btn btn-secondary" onclick="startListening()">🎤 Start Speaking</button>
+            <button id="btn-stop-mic" class="btn btn-danger" onclick="stopListening()" disabled>⏹ Stop Mic</button>
+            <span id="mic-status" style="font-size:13px; color:var(--muted);"></span>
+          </div>
+          <button id="btn-validate-verbal" class="btn btn-success" onclick="evaluateSpokenAnswer()">✔ Submit & Score Answer</button>
+        </div>
+      </div>
+
+      <!-- Score & Feedback Card -->
+      <div id="theory-result-card" class="card" style="display:none; border-color: var(--primary);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <h3 style="margin:0;">Validation Result & Feedback</h3>
+          <span id="theory-score-badge" class="badge">0% Match</span>
+        </div>
+        <div id="theory-feedback" style="line-height:1.6; margin-bottom:14px; font-size:14px;"></div>
+        <div style="background:#0f172a; padding:12px; border-radius:8px; border-left:4px solid var(--primary); margin-bottom:16px;">
+          <strong style="font-size:13px; color:var(--muted);">Reference Answer:</strong>
+          <p id="theory-ref-answer" style="margin:6px 0 0 0; font-size:14px; line-height:1.5;"></p>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <button class="btn btn-warning" onclick="retryTheoryQuestion()">↻ Retry This Question</button>
+          <div style="display:flex; gap:10px;">
+            <button id="btn-card-next" class="btn" onclick="nextTheory()">Next Question →</button>
+            <button id="btn-finish-verbal" class="btn btn-success" style="display:none;" onclick="finishVerbalTest()">🎉 Finish Test & View Total Score</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Celebration & Final Score Screen -->
+    <div id="theory-celebration-screen" class="celebration-card" style="display:none;">
+      <div style="font-size: 48px;">🎉🏆🎉</div>
+      <h2 style="margin: 10px 0 4px 0; font-size: 28px;">Verbal Interview Completed!</h2>
+      <p style="color: var(--muted); margin: 0;">Great job completing all verbal theory and scenario questions.</p>
+      <div class="total-score-circle">
+        <span id="verbal-total-score">0%</span>
+        <span style="font-size: 12px; font-weight: 600; color: var(--muted);">AVG SCORE</span>
+      </div>
+      <p id="verbal-summary-stats" style="font-size: 15px; margin-bottom: 20px;"></p>
+      <div id="verbal-breakdown-list" style="max-width: 650px; margin: 0 auto 24px auto; text-align: left;"></div>
+      <button class="btn btn-success" style="font-size: 15px; padding: 12px 28px;" onclick="restartVerbalTest()">↻ Restart Verbal Test</button>
+    </div>
+  </div>
+
+  <!-- 2. LIVE CODING VIEW -->
+  <div id="view-coding" class="view">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span id="coding-counter" class="badge">Problem 1 of 1</span>
+        <div>
+          <button class="btn btn-secondary" onclick="prevCoding()">Previous</button>
+          <button class="btn btn-secondary" onclick="nextCoding()">Next</button>
+        </div>
+      </div>
+      <h2 id="coding-title">Title</h2>
+      <p id="coding-prompt" style="color:var(--muted);"></p>
+      <label>JavaScript Solution Editor</label>
+      <textarea id="code-editor" rows="10" style="font-family:monospace;"></textarea>
+      <div style="display:flex; gap:10px;">
+        <button class="btn btn-secondary" onclick="resetStarterCode()">Reset Code</button>
+        <button class="btn btn-success" onclick="runUserCode()">Run & Validate Code</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Test Case Results</h3>
+      <div id="coding-results"><p style="color:var(--muted);">Click "Run & Validate Code" to execute test cases.</p></div>
+    </div>
+  </div>
+
+  <!-- 3. QUESTION BUILDER VIEW -->
+  <div id="view-builder" class="view">
+    <div class="card">
+      <h3>Cloud / Local Question Storage</h3>
+      <p style="color:var(--muted); font-size:14px;">Select your synced OneDrive or Google Drive folder so all added/deleted questions sync automatically:</p>
+      <p id="storage-path-display" style="font-family:monospace; background:#0f172a; padding:10px; border-radius:6px; font-size:13px;">Loading storage path...</p>
+      <div style="display:flex; gap:10px;">
+        <button class="btn" onclick="chooseCloudFolder()">Choose OneDrive / Google Drive Folder</button>
+        <button class="btn btn-secondary" onclick="importBank()">Import JSON</button>
+        <button class="btn btn-secondary" onclick="exportBank()">Export JSON</button>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>Add Theory / Scenario Question</h3>
+        <input type="text" id="b-t-category" placeholder="Category / Topic (e.g. Playwright)" />
+        <textarea id="b-t-question" rows="2" placeholder="Question"></textarea>
+        <textarea id="b-t-answer" rows="3" placeholder="Reference Answer"></textarea>
+        <input type="text" id="b-t-keywords" placeholder="Required Keywords (comma-separated)" />
+        <button class="btn btn-success" onclick="addTheoryQuestion()">+ Save Theory Question</button>
+      </div>
+
+      <div class="card">
+        <h3>Add Coding Question</h3>
+        <input type="text" id="b-c-title" placeholder="Problem Title" />
+        <input type="text" id="b-c-func" placeholder="Exact Function Name" />
+        <textarea id="b-c-prompt" rows="2" placeholder="Problem Description"></textarea>
+        <textarea id="b-c-starter" rows="3" placeholder="Starter Code"></textarea>
+        <label style="font-size:13px;">Test Cases (JSON Array of Arguments & Expected Return Value)</label>
+        <div id="tc-builder-list"></div>
+        <div style="display:flex; gap:10px; margin-top:8px;">
+          <button class="btn btn-secondary" onclick="addTestCaseRow()">+ Add Another Test Case</button>
+          <button class="btn btn-success" onclick="addCodingQuestion()">+ Save Coding Question</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>Saved Theory Questions (<span id="count-theory">0</span>)</h3>
+        <div id="saved-theory-list"></div>
+      </div>
+      <div class="card">
+        <h3>Saved Coding Questions (<span id="count-coding">0</span>)</h3>
+        <div id="saved-coding-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div id="delete-modal" class="modal-backdrop">
+    <div class="modal-box">
+      <h3>Confirm Deletion</h3>
+      <p id="delete-modal-message" style="color:var(--muted); font-size:14px;">Are you sure you want to delete this item?</p>
+      <p id="delete-modal-preview" style="background:#0f172a; padding:10px; border-radius:6px; font-size:13px;"></p>
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
+        <button class="btn btn-secondary" onclick="closeDeleteModal()">Cancel</button>
+        <button class="btn btn-danger" onclick="confirmDelete()">Yes, Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>

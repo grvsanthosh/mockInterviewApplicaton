@@ -1,0 +1,82 @@
+{
+  "name": "mock-interview-app",
+  "version": "1.0.0",
+  "description": "Mock Interview Studio with Verbal Theory, Live Coding, and Question Builder",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "prebuild:model": "node download-model.js",
+    "dist": "npm run prebuild:model && electron-builder",
+    "dist:win": "npm run prebuild:model && electron-builder --win",
+    "dist:mac": "npm run prebuild:model && electron-builder --mac",
+    "dist:linux": "npm run prebuild:model && electron-builder --linux",
+    "dist:all": "npm run prebuild:model && electron-builder -mwl"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "^3.4.0"
+  },
+  "devDependencies": {
+    "electron": "^28.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.mockinterview.studio",
+    "productName": "Mock Interview Studio",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "**/*",
+      "!dist/**",
+      "!models/**",
+      "!download-model.js"
+    ],
+    "extraResources": [
+      {
+        "from": "models",
+        "to": "models",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "asarUnpack": [
+      "node_modules/onnxruntime-node/**/*",
+      "node_modules/sharp/**/*",
+      "node_modules/@img/**/*"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerSidebar": "build/installerSidebar.bmp"
+    },
+    "mac": {
+      "icon": "build/icon.icns",
+      "category": "public.app-category.education",
+      "target": [
+        "dmg",
+        "zip"
+      ]
+    },
+    "linux": {
+      "icon": "build/icon.png",
+      "category": "Education",
+      "target": [
+        "AppImage",
+        "deb"
+      ]
+    }
+  }
+}
