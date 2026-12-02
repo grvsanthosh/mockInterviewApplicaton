@@ -48,6 +48,7 @@
     ],
     "win": {
       "icon": "build/icon.ico",
+      
       "target": [
         "nsis",
         "portable"
@@ -59,8 +60,7 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "installerIcon": "build/icon.ico",
-      "uninstallerIcon": "build/icon.ico",
-      "installerSidebar": "build/installerSidebar.bmp"
+      "uninstallerIcon": "build/icon.ico"
     },
     "mac": {
       "icon": "build/icon.icns",
