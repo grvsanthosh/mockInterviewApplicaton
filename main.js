@@ -276,16 +276,21 @@ function createWindow() {
     win.show();
   });
 
-
-  // Allow pressing F11 or Escape to toggle/exit full screen if needed
+  // Keyboard shortcuts: F11 (Fullscreen), Escape (Exit Fullscreen), F5 / Ctrl+R (Reload)
   win.webContents.on('before-input-event', (event, input) => {
-    if (input.key === 'F11' && input.type === 'keyDown') {
+    if (input.type !== 'keyDown') return;
+
+    if (input.key === 'F11') {
       win.setFullScreen(!win.isFullScreen());
       event.preventDefault();
-    } else if (input.key === 'Escape' && input.type === 'keyDown' && win.isFullScreen()) {
+    } else if (input.key === 'Escape' && win.isFullScreen()) {
       win.setFullScreen(false);
+    } else if (input.key === 'F5' || ((input.control || input.meta) && input.key.toLowerCase() === 'r')) {
+      win.reload();
+      event.preventDefault();
     }
   });
+
 
   session.defaultSession.setPermissionCheckHandler((webContents, permission) => {
     return permission === 'media';
@@ -298,10 +303,44 @@ function createWindow() {
     callback(false);
   });
 
-  win.webContents.on('render-process-gone', (event, details) => {
+    // Show Reload / Quit prompt if the renderer crashes
+  win.webContents.on('render-process-gone', async (event, details) => {
     console.error('Renderer process gone:', details);
-    win.reload();
+    if (details.reason === 'clean-exit') return;
+
+    const { response } = await dialog.showMessageBox(win, {
+      type: 'error',
+      title: 'Application Crashed',
+      message: 'Mock Interview Studio encountered an unexpected error.',
+      detail: `Crash reason: ${details.reason}`,
+      buttons: ['Reload Application', 'Quit'],
+      defaultId: 0,
+      cancelId: 1
+    });
+
+    if (response === 0) {
+      win.reload();
+    } else {
+      app.quit();
+    }
   });
+
+  // Show Reload / Wait prompt if the UI freezes
+  win.on('unresponsive', async () => {
+    const { response } = await dialog.showMessageBox(win, {
+      type: 'warning',
+      title: 'Application Not Responding',
+      message: 'The window has stopped responding.',
+      buttons: ['Reload Application', 'Keep Waiting'],
+      defaultId: 0,
+      cancelId: 1
+    });
+
+    if (response === 0) {
+      win.reload();
+    }
+  });
+
 
   win.loadFile('index.html');
 }
