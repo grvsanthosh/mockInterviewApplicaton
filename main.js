@@ -1,4 +1,5 @@
-const { app, BrowserWindow, ipcMain, dialog, session } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, session, Menu } = require('electron');
+
 const path = require('path');
 const fs = require('fs');
 const vm = require('vm');
@@ -300,6 +301,7 @@ function createWindow() {
 
 
 app.whenReady().then(() => {
+  Menu.setApplicationMenu(null);
   ensureDataFile();
   createWindow();
 
@@ -808,7 +810,15 @@ ipcMain.handle('run-code', (event, { code, functionName, testCases }) => {
         logs: caseLogs
       });
     }
-  }
+  }  
 
   return results;
+});
+
+// IPC: Quit Application
+ipcMain.handle('quit-app', () => {
+  if (recorderProc && !recorderProc.killed) {
+    recorderProc.kill();
+  }
+  app.quit();
 });

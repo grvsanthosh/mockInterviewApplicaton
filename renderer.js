@@ -17,6 +17,12 @@ let confettiAnimId = null;
 // Coding Test Progress State
 let codingTestStarted = false;
 let codingStatuses = {};
+// Theory Sliding Sidebar State
+let isTheorySidebarCollapsed = false;
+// Coding Sliding Panels State
+let isCodingSidebarCollapsed = false;
+let isTestResultsCollapsed = false;
+
 
 // Coding Timers State
 let codingGlobalElapsedMs = 0;
@@ -317,11 +323,68 @@ function getHumanAvatarSvg(includeMouthId = false) {
 
 
 function injectSidebarStylesAndContainers() {
-  // Wrap Theory Test Container with Sidebar
+    // Inject Sliding Sidebar Styles
+    if (!document.getElementById('sliding-sidebar-styles')) {
+    const style = document.createElement('style');
+    style.id = 'sliding-sidebar-styles';
+    style.textContent = `
+      #theory-layout, #coding-layout {
+        transition: grid-template-columns 0.3s ease, gap 0.3s ease;
+      }
+      #theory-layout.theory-sidebar-closed,
+      #coding-layout.coding-sidebar-closed {
+        grid-template-columns: 0px minmax(0, 1fr) !important;
+        gap: 0 !important;
+      }
+      #theory-sidebar, #coding-sidebar {
+        transition: width 0.3s ease, min-width 0.3s ease, max-width 0.3s ease, padding 0.3s ease, opacity 0.25s ease;
+        overflow: hidden;
+      }
+      #theory-sidebar.collapsed,
+      #coding-sidebar.collapsed {
+        width: 0 !important;
+        min-width: 0 !important;
+        max-width: 0 !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+        margin: 0 !important;
+        border: none !important;
+        opacity: 0;
+        pointer-events: none;
+      }
+      #coding-results {
+        transition: max-height 0.3s ease, opacity 0.25s ease, margin 0.3s ease, padding 0.3s ease;
+        max-height: 1200px;
+        overflow: hidden;
+      }
+      #coding-results.collapsed {
+        max-height: 0 !important;
+        opacity: 0;
+        margin-top: 0 !important;
+        margin-bottom: 0 !important;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+        pointer-events: none;
+      }
+      #code-editor {
+        min-height: 420px !important;
+        height: 45vh !important;
+        resize: vertical;
+        font-size: 14px;
+        line-height: 1.5;
+      }
+
+    `;
+    document.head.appendChild(style);
+  }
+
+
+  // Wrap Theory Test Container with Sliding Sidebar
   const theoryContainer = document.getElementById('theory-test-container');
   if (theoryContainer && !document.getElementById('theory-sidebar')) {
     const existingChildren = Array.from(theoryContainer.childNodes);
     const layout = document.createElement('div');
+    layout.id = 'theory-layout';
     layout.className = 'split-view-layout';
 
     const sidebar = document.createElement('aside');
@@ -337,12 +400,23 @@ function injectSidebarStylesAndContainers() {
 
     const mainContent = document.createElement('div');
     mainContent.className = 'split-main-content';
+
+    const toggleBar = document.createElement('div');
+    toggleBar.style.cssText = 'display:flex; justify-content:flex-start; margin-bottom:12px;';
+    toggleBar.innerHTML = `
+      <button type="button" id="btn-toggle-theory-sidebar" class="btn" style="padding:6px 12px; font-size:13px;" onclick="toggleTheorySidebar()">
+        ◀ Hide Questions
+      </button>
+    `;
+    mainContent.appendChild(toggleBar);
+
     existingChildren.forEach(node => mainContent.appendChild(node));
 
     layout.appendChild(sidebar);
     layout.appendChild(mainContent);
     theoryContainer.appendChild(layout);
   }
+
 
     // Wrap Coding View Container with Start Screen + Sidebar
   const codingCounter = document.getElementById('coding-counter');
@@ -387,18 +461,21 @@ function injectSidebarStylesAndContainers() {
     const globalTimerBar = document.createElement('div');
     globalTimerBar.id = 'coding-global-timer-bar';
     globalTimerBar.className = 'coding-global-bar';
-    globalTimerBar.innerHTML = `
+        globalTimerBar.innerHTML = `
       <div class="timer-label-group">
         <span class="timer-title">⏱ Global Coding Session Timer</span>
         <span id="coding-global-timer-display" class="timer-readout">00:00:00</span>
       </div>
       <div class="timer-btn-group">
+        <button type="button" id="btn-toggle-coding-sidebar" class="btn timer-btn" onclick="toggleCodingSidebar()">◀ Hide Questions</button>
         <button type="button" id="btn-global-timer-toggle" class="btn timer-btn" onclick="toggleGlobalCodingTimer()">⏸ Pause</button>
         <button type="button" class="btn timer-btn" onclick="resetGlobalCodingTimer()">↻ Reset Session</button>
       </div>
     `;
 
+
     const layout = document.createElement('div');
+    layout.id = 'coding-layout';
     layout.className = 'split-view-layout';
 
     const sidebar = document.createElement('aside');
@@ -431,6 +508,23 @@ function injectSidebarStylesAndContainers() {
 
     mainContent.appendChild(questionTimerBar);
     existingChildren.forEach(node => mainContent.appendChild(node));
+
+    const resultsEl = mainContent.querySelector('#coding-results');
+    const resultsHeader = resultsEl ? resultsEl.previousElementSibling : null;
+    if (resultsHeader) {
+      resultsHeader.style.display = 'flex';
+      resultsHeader.style.justifyContent = 'space-between';
+      resultsHeader.style.alignItems = 'center';
+
+      const toggleResBtn = document.createElement('button');
+      toggleResBtn.type = 'button';
+      toggleResBtn.id = 'btn-toggle-coding-results';
+      toggleResBtn.className = 'btn';
+      toggleResBtn.style.cssText = 'padding:4px 10px; font-size:12px;';
+      toggleResBtn.innerText = '▲ Hide Results';
+      toggleResBtn.onclick = toggleCodingResults;
+      resultsHeader.appendChild(toggleResBtn);
+    }
 
     layout.appendChild(sidebar);
     layout.appendChild(mainContent);
@@ -584,6 +678,16 @@ function selectTheoryFromSidebar(idx) {
   theoryIndex = idx;
   renderTheoryView(true);
 }
+function toggleTheorySidebar() {
+  isTheorySidebarCollapsed = !isTheorySidebarCollapsed;
+  const sidebar = document.getElementById('theory-sidebar');
+  const layout = document.getElementById('theory-layout');
+  const btn = document.getElementById('btn-toggle-theory-sidebar');
+
+  if (sidebar) sidebar.classList.toggle('collapsed', isTheorySidebarCollapsed);
+  if (layout) layout.classList.toggle('theory-sidebar-closed', isTheorySidebarCollapsed);
+  if (btn) btn.innerText = isTheorySidebarCollapsed ? '▶ Show Questions' : '◀ Hide Questions';
+}
 
 function renderCodingSidebar() {
   const listEl = document.getElementById('coding-sidebar-list');
@@ -637,10 +741,140 @@ function selectCodingFromSidebar(idx) {
   renderCodingView();
 }
 
+function toggleCodingSidebar() {
+  isCodingSidebarCollapsed = !isCodingSidebarCollapsed;
+  const sidebar = document.getElementById('coding-sidebar');
+  const layout = document.getElementById('coding-layout');
+  const btn = document.getElementById('btn-toggle-coding-sidebar');
+
+  if (sidebar) sidebar.classList.toggle('collapsed', isCodingSidebarCollapsed);
+  if (layout) layout.classList.toggle('coding-sidebar-closed', isCodingSidebarCollapsed);
+  if (btn) btn.innerText = isCodingSidebarCollapsed ? '▶ Show Questions' : '◀ Hide Questions';
+}
+
+function toggleCodingResults() {
+  isTestResultsCollapsed = !isTestResultsCollapsed;
+  const results = document.getElementById('coding-results');
+  const btn = document.getElementById('btn-toggle-coding-results');
+
+  if (results) results.classList.toggle('collapsed', isTestResultsCollapsed);
+  if (btn) btn.innerText = isTestResultsCollapsed ? '▼ Show Results' : '▲ Hide Results';
+}
+
+function setupCodeEditorEnhancements() {
+  const editor = document.getElementById('code-editor');
+  if (!editor) return;
+
+  // 1. Turn off spellcheck and grammar red underlines
+  editor.setAttribute('spellcheck', 'false');
+  editor.setAttribute('autocorrect', 'off');
+  editor.setAttribute('autocapitalize', 'off');
+  editor.setAttribute('autocomplete', 'off');
+
+  // 2. Enable Tab (indent 2 spaces) and Shift+Tab (outdent)
+  editor.addEventListener('keydown', (e) => {
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      const start = editor.selectionStart;
+      const end = editor.selectionEnd;
+      const value = editor.value;
+
+      if (e.shiftKey) {
+        const lineStart = value.lastIndexOf('\n', start - 1) + 1;
+        const linePrefix = value.slice(lineStart, lineStart + 2);
+        const removeCount = linePrefix === '  ' ? 2 : (linePrefix.startsWith(' ') || linePrefix.startsWith('\t') ? 1 : 0);
+        if (removeCount > 0) {
+          editor.value = value.slice(0, lineStart) + value.slice(lineStart + removeCount);
+          editor.selectionStart = Math.max(lineStart, start - removeCount);
+          editor.selectionEnd = Math.max(lineStart, end - removeCount);
+        }
+      } else {
+        editor.value = value.slice(0, start) + '  ' + value.slice(end);
+        editor.selectionStart = editor.selectionEnd = start + 2;
+      }
+    }
+  });
+}
+
+function setupQuitButtonAndModal() {
+  // 1. Add red Quit button next to the Question Builder tab
+  if (!document.getElementById('btn-quit-app')) {
+    const tabBtns = Array.from(document.querySelectorAll('.tab-btn'));
+    const builderTab =
+      tabBtns.find(b => b.textContent.toLowerCase().includes('question builder')) ||
+      tabBtns[tabBtns.length - 1];
+
+    if (builderTab && builderTab.parentElement) {
+      const quitBtn = document.createElement('button');
+      quitBtn.type = 'button';
+      quitBtn.id = 'btn-quit-app';
+      quitBtn.className = 'btn btn-danger';
+      quitBtn.style.cssText =
+        'background:#dc2626; border-color:#dc2626; color:#ffffff; display:inline-flex; align-items:center; gap:6px; padding:8px 14px; font-weight:600; margin-left:auto; cursor:pointer;';
+      quitBtn.innerHTML = `
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+        <span>Quit</span>
+      `;
+      quitBtn.onclick = promptQuitApp;
+      builderTab.insertAdjacentElement('afterend', quitBtn);
+    }
+  }
+
+  // 2. Create Confirmation Modal
+  if (!document.getElementById('quit-modal')) {
+    const quitModal = document.createElement('div');
+    quitModal.id = 'quit-modal';
+    quitModal.style.cssText =
+      'display:none; position:fixed; inset:0; background:rgba(2, 6, 23, 0.78); backdrop-filter:blur(4px); z-index:9999; align-items:center; justify-content:center; padding:16px;';
+    quitModal.innerHTML = `
+      <div style="background:#1e293b; border:1px solid rgba(148, 163, 184, 0.25); border-radius:12px; max-width:420px; width:100%; padding:24px; box-shadow:0 20px 40px rgba(0,0,0,0.5); color:#f8fafc;">
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px;">
+          <span style="display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; border-radius:8px; background:rgba(220, 38, 38, 0.2); color:#f87171; font-weight:700;">✕</span>
+          <h3 style="margin:0; font-size:18px;">Quit Application</h3>
+        </div>
+        <p style="margin:0 0 20px; font-size:14px; color:#cbd5e1; line-height:1.5;">
+          Are you sure you want to exit Mock Interview Studio? Any unsaved code or active test progress will be closed.
+        </p>
+        <div style="display:flex; justify-content:flex-end; gap:10px;">
+          <button type="button" class="btn" onclick="closeQuitModal()">Cancel</button>
+          <button type="button" class="btn btn-danger" style="background:#dc2626; border-color:#dc2626; color:#ffffff;" onclick="confirmQuitApp()">Yes, Quit</button>
+        </div>
+      </div>
+    `;
+    quitModal.addEventListener('click', (e) => {
+      if (e.target === quitModal) closeQuitModal();
+    });
+    document.body.appendChild(quitModal);
+  }
+}
+
+function promptQuitApp() {
+  const modal = document.getElementById('quit-modal');
+  if (modal) modal.style.display = 'flex';
+}
+
+function closeQuitModal() {
+  const modal = document.getElementById('quit-modal');
+  if (modal) modal.style.display = 'none';
+}
+
+async function confirmQuitApp() {
+  stopQuestionAudio();
+  if (isRecording) await stopListening();
+  await window.api.quitApp();
+}
+
+
+
 // Initialize App
 window.addEventListener('DOMContentLoaded', async () => {
   injectSidebarStylesAndContainers();
   setupHumanInterviewerAvatar();
+  setupQuitButtonAndModal();
+  setupCodeEditorEnhancements();
   const storageInfo = await window.api.getStorageInfo();
   document.getElementById('storage-path-display').innerText = storageInfo.filePath;
 
@@ -1310,6 +1544,9 @@ async function runUserCode() {
 
   const container = document.getElementById('coding-results');
   container.innerHTML = '';
+  if (isTestResultsCollapsed) {
+    toggleCodingResults();
+  }
 
   let passedCount = 0;
   results.forEach(res => {

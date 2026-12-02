@@ -10,5 +10,6 @@ contextBridge.exposeInMainWorld('api', {
   runCode: (payload) => ipcRenderer.invoke('run-code', payload),
   startRecording: () => ipcRenderer.invoke('start-recording'),
   stopAndTranscribe: () => ipcRenderer.invoke('stop-and-transcribe'),
-  openTheoryStudyWindow: () => ipcRenderer.invoke('open-theory-study-window')
+  openTheoryStudyWindow: () => ipcRenderer.invoke('open-theory-study-window'),
+  quitApp: () => ipcRenderer.invoke('quit-app')
 });
