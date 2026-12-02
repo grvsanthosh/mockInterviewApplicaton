@@ -259,16 +259,23 @@ function ensureDataFile() {
 }
 
 function createWindow() {
-  const win = new BrowserWindow({
+    const win = new BrowserWindow({
     width: 1280,
     height: 860,
     fullscreen: true,
+    show: false,
+    backgroundColor: '#0f172a',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false
     }
   });
+
+  win.once('ready-to-show', () => {
+    win.show();
+  });
+
 
   // Allow pressing F11 or Escape to toggle/exit full screen if needed
   win.webContents.on('before-input-event', (event, input) => {

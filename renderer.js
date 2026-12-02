@@ -867,6 +867,71 @@ async function confirmQuitApp() {
   await window.api.quitApp();
 }
 
+const startupLoaderStart = Date.now();
+
+function showStartupLoader() {
+  if (document.getElementById('app-startup-loader')) return;
+
+  const style = document.createElement('style');
+  style.id = 'app-startup-loader-style';
+  style.textContent = `
+    #app-startup-loader {
+      position: fixed;
+      inset: 0;
+      background: #0f172a;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      z-index: 99999;
+      transition: opacity 0.25s ease;
+    }
+    #app-startup-loader.fade-out {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .startup-spinner {
+      width: 44px;
+      height: 44px;
+      border: 4px solid rgba(59, 130, 246, 0.2);
+      border-top-color: #3b82f6;
+      border-radius: 50%;
+      animation: startupSpin 0.75s linear infinite;
+    }
+    @keyframes startupSpin {
+      to { transform: rotate(360deg); }
+    }
+  `;
+  document.head.appendChild(style);
+
+  const overlay = document.createElement('div');
+  overlay.id = 'app-startup-loader';
+  overlay.innerHTML = `
+    <div class="startup-spinner"></div>
+    <div style="color:#cbd5e1; font-size:14px; font-weight:500; letter-spacing:0.02em;">
+      Loading Mock Interview Studio...
+    </div>
+  `;
+  (document.body || document.documentElement).appendChild(overlay);
+}
+
+async function hideStartupLoader(minDurationMs = 600) {
+  const elapsed = Date.now() - startupLoaderStart;
+  const remaining = Math.max(0, minDurationMs - elapsed);
+  if (remaining > 0) {
+    await new Promise(resolve => setTimeout(resolve, remaining));
+  }
+
+  const overlay = document.getElementById('app-startup-loader');
+  if (overlay) {
+    overlay.classList.add('fade-out');
+    setTimeout(() => overlay.remove(), 260);
+  }
+}
+
+// Show immediately as soon as renderer.js loads
+showStartupLoader();
 
 
 // Initialize App
@@ -882,6 +947,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   setupSpeechRecognition();
   addTestCaseRow();
   renderAll();
+  await hideStartupLoader(3000);
 });
 
 function switchTab(viewId, btn) {
